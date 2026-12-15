@@ -1,0 +1,30 @@
+name: Publicar IsaPlay Pro 0.1.180
+on:
+  push:
+    branches: ['release/pro-v0.1.180']
+    paths: ['IsaPlay-Pro_0.1.180_x64-setup.exe', 'package/*']
+permissions:
+  contents: write
+concurrency: release-pro-0-1-180
+jobs:
+  release:
+    if: github.repository == 'isarecordsestudio/isaplay-downloads' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verificar el instalador y publicar solo el canal Pro
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          f='IsaPlay-Pro_0.1.180_x64-setup.exe'
+          hash='4ce8f7b861dcad413c3f455ab375a47910ae3fe5dd9eed65edd0ba61fb7aef56'
+          if [[ ! -f "$f" ]]; then cat package/part-* > "$f"; fi
+          echo "$hash  $f" | sha256sum --check -
+          gh release create pro-v0.1.180 "$f" --target main --latest=false --title 'IsaPlay Pro 0.1.180' --notes "Actualización para IsaPlay Pro Desktop 0.1.179 en Windows x64. Habilita el cierre y reinicio automáticos en futuras actualizaciones. En la actualización desde 0.1.179 hay que cerrar la ventana una última vez después de la descarga. Requiere la compilación 0.1.179 compatible. Instalador incremental sin firma Authenticode. SHA-256: $hash"
+          gh release download pro-v0.1.180 --pattern "$f" --dir verify
+          echo "$hash  verify/$f" | sha256sum --check -
